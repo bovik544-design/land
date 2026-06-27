@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="om">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Badho_Bingo</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .active-tab { border-bottom: 3px solid #10b981; color: #10b981; font-weight: bold; }
+        .hidden-screen { display: none !important; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen pb-12">
+
+    <header class="bg-gray-800 p-4 shadow-md sticky top-0 z-50 border-b border-gray-700">
+        <div class="max-w-md mx-auto flex flex-col items-center">
+            <h1 class="text-2xl font-black text-emerald-400 tracking-wider">Badho_Bingo</h1>
+            <p class="text-xs text-gray-400 font-medium">Iskuɗii • Dorgomtoota</p>
+        </div>
+    </header>
+
+    <div class="bg-gray-800 border-b border-gray-700 sticky top-[61px] z-40">
+        <nav class="max-w-md mx-auto flex justify-around text-sm">
+            <button onclick="switchScreen('home')" id="tab-home" class="py-3 px-2 text-gray-400 focus:outline-none active-tab">Iskuɗii</button>
+            <button onclick="switchScreen('winners')" id="tab-winners" class="py-3 px-2 text-gray-400 focus:outline-none">Dorgomtoota</button>
+            <button onclick="switchScreen('profile')" id="tab-profile" class="py-3 px-2 text-gray-400 focus:outline-none">Profile</button>
+            <button onclick="switchScreen('admin')" id="tab-admin" class="py-3 px-2 text-gray-400 focus:outline-none hidden">Admin</button>
+        </nav>
+    </div>
+
+    <main class="max-w-md mx-auto p-4">
+        <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-xs space-y-2 pointer-events-none"></div>
+
+        <section id="screen-home" class="space-y-4">
+            <h2 class="text-lg font-bold text-gray-300">Dorgommiiwwan Jiran</h2>
+            <div id="lottery-list" class="space-y-4"></div>
+        </section>
+
+        <section id="screen-lottery-detail" class="space-y-4 hidden-screen">
+            <button onclick="switchScreen('home')" class="text-emerald-400 text-sm flex items-center gap-1 font-semibold mb-2">
+                ← Gara Duubatti
+            </button>
+            <div id="lottery-meta" class="bg-gray-800 p-4 rounded-xl border border-gray-700"></div>
+            <div class="bg-gray-800 p-4 rounded-xl border border-gray-700">
+                <h3 class="text-sm font-bold text-gray-400 mb-3 uppercase tracking-wider">Lakkis Filadhu</h3>
+                <div id="numbers-grid" class="grid grid-cols-5 gap-2"></div>
+            </div>
+        </section>
+
+        <section id="screen-payment" class="space-y-4 hidden-screen">
+            <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 space-y-4">
+                <h2 class="text-xl font-black text-amber-400">Kaffaltii Raawwadhu</h2>
+                <p class="text-sm text-gray-300 leading-relaxed font-medium">
+                    "Qarshii amma jedhame ergiitii Screenshot saa ergiitii."
+                </p>
+                <div class="bg-gray-900 p-4 rounded-lg border border-gray-700 space-y-2 text-sm font-mono">
+                    <div class="flex justify-between"><span class="text-gray-400">CBE:</span> <span class="text-emerald-400 font-bold">1000567035658</span></div>
+                    <div class="flex justify-between"><span class="text-gray-400">Telebirr:</span> <span class="text-emerald-400 font-bold">0942979347</span></div>
+                </div>
+                <div class="p-3 bg-gray-900/50 rounded-lg border border-gray-800 text-xs text-gray-400 flex justify-between">
+                    <span>Lotto ID: <b id="pay-meta-lid" class="text-gray-300"></b></span>
+                    <span>Lakkis: <b id="pay-meta-num" class="text-emerald-400 text-sm"></b></span>
+                </div>
+                <form id="payment-form" onsubmit="handlePaymentSubmit(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Screenshot Eergaa</label>
+                        <input type="file" id="pay-screenshot" accept="image/*" capture="environment" required
+                               class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-500/10 file:text-emerald-400 hover:file:bg-emerald-500/20 cursor-pointer bg-gray-900 p-2 rounded-lg border border-gray-700">
+                    </div>
+                    <button type="submit" id="btn-submit-pay" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all duration-150 transform active:scale-95 cursor-pointer">
+                        Mirkaneessi Eergi
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section id="screen-winners" class="space-y-4 hidden-screen">
+            <h2 class="text-lg font-bold text-gray-300">Mo'attoota Dorgommii (Dorgomtoota)</h2>
+            <div id="winners-list" class="space-y-4"></div>
+        </section>
+
+        <section id="screen-profile" class="space-y-4">
+            <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 space-y-4">
+                <h2 class="text-lg font-bold text-gray-200">Eenyummaa Keessan</h2>
+                <div class="flex items-center justify-between bg-gray-900 p-3 rounded-lg border border-gray-700">
+                    <span id="display-uid" class="font-mono text-emerald-400 font-bold"></span>
+                    <button onclick="copyUid()" class="text-xs bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-md font-semibold text-gray-200 cursor-pointer">Copy</button>
+                </div>
+                <div class="border-t border-gray-700 pt-4 space-y-3">
+                    <h3 class="text-sm font-bold text-amber-400 uppercase tracking-wider">Akkaataa Itti Fayyadamaa (3-Steps)</h3>
+                    <ol class="list-decimal list-inside text-sm text-gray-300 space-y-2 leading-relaxed">
+                        <li>Lakkis eenyummaa keessan (Web User ID) olii kana koppi godhadhu.</li>
+                        <li>Gara Telegram bot keenyaa deemi: <a href="https://t.me/badhobingo_bot" target="_blank" class="text-emerald-400 underline font-semibold">@badhobingo_bot</a></li>
+                        <li>Ergaa kana bot firi: <code class="bg-gray-900 px-1.5 py-0.5 rounded text-amber-400 font-mono text-xs" id="link-syntax">/link ...</code></li>
+                    </ol>
+                </div>
+                <div class="border-t border-gray-700 pt-4">
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">API Configuration Base URL</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="api-base-input" class="bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5 text-xs font-mono text-emerald-400 flex-1 focus:outline-none focus:border-emerald-500">
+                        <button onclick="saveApiBase()" class="bg-emerald-600 hover:bg-emerald-500 text-xs px-3 py-1.5 rounded-lg font-bold cursor-pointer">Save</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-admin" class="space-y-4 hidden-screen">
+            <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 space-y-4">
+                <h2 class="text-lg font-bold text-rose-400">Admin Command Helpers</h2>
+                <p class="text-xs text-gray-400">Copy these commands and send them directly inside your private Telegram admin interface window session.</p>
+                
+                <div class="space-y-3 pt-2">
+                    <div class="p-3 bg-gray-900 rounded-lg border border-gray-700 space-y-2">
+                        <span class="text-xs font-bold text-gray-400 block">CREATE NEW LOTTERY</span>
+                        <input type="text" id="adm-new-title" placeholder="Title" class="w-full bg-gray-800 border border-gray-700 rounded p-1.5 text-xs text-white mb-1">
+                        <input type="text" id="adm-new-desc" placeholder="Description" class="w-full bg-gray-800 border border-gray-700 rounded p-1.5 text-xs text-white mb-1">
+                        <input type="number" id="adm-new-max" placeholder="Max Number (e.g. 100)" class="w-full bg-gray-800 border border-gray-700 rounded p-1.5 text-xs text-white mb-2">
+                        <button onclick="copyAdminCmd('new')" class="w-full bg-emerald-600 text-xs font-bold py-1.5 rounded cursor-pointer">Copy /new_lottery Command</button>
+                    </div>
+
+                    <div class="p-3 bg-gray-900 rounded-lg border border-gray-700 flex justify-between items-center">
+                        <span class="text-xs font-bold text-gray-400">VIEW ALL INSTANCES</span>
+                        <button onclick="navigator.clipboard.writeText('/list_lotteries'); showToast('Copied list command', 'success');" class="bg-gray-700 text-xs font-bold px-3 py-1.5 rounded cursor-pointer">Copy /list</button>
+                    </div>
+
+                    <div class="p-3 bg-gray-900 rounded-lg border border-gray-700 flex justify-between items-center">
+                        <span class="text-xs font-bold text-gray-400">PENDING TRANSACTIONS</span>
+                        <button onclick="navigator.clipboard.writeText('/pending_payments'); showToast('Copied pending command', 'success');" class="bg-gray-700 text-xs font-bold px-3 py-1.5 rounded cursor-pointer">Copy /pending</button>
+                    </div>
+
+                    <div class="p-3 bg-gray-900 rounded-lg border border-gray-700 space-y-2">
+                        <span class="text-xs font-bold text-gray-400 block">POST WINNER PROFILE RECORD</span>
+                        <input type="text" id="adm-win-lid" placeholder="Lottery ID" class="w-full bg-gray-800 border border-gray-700 rounded p-1.5 text-xs text-white mb-1">
+                        <input type="text" id="adm-win-nums" placeholder="Winning Numbers (e.g. 5,12,74)" class="w-full bg-gray-800 border border-gray-700 rounded p-1.5 text-xs text-white mb-1">
+                        <input type="text" id="adm-win-prize" placeholder="Prize description / Video URL" class="w-full bg-gray-800 border border-gray-700 rounded p-1.5 text-xs text-white mb-2">
+                        <button onclick="copyAdminCmd('winner')" class="w-full bg-emerald-600 text-xs font-bold py-1.5 rounded cursor-pointer">Copy /post_winner Command</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let currentLotteryId = null;
+        let selectedNumber = null;
+        let pollingInterval = null;
+
+        function initIdentity() {
+            if (!localStorage.getItem('bb_web_uid')) {
+                const rand = 'w_' + Math.random().toString(36).substring(2, 10);
+                localStorage.setItem('bb_web_uid', rand);
+            }
+            if (!localStorage.getItem('bb_api_base')) {
+                localStorage.setItem('bb_api_base', 'http://localhost:8080');
+            }
+            document.getElementById('display-uid').innerText = localStorage.getItem('bb_web_uid');
+            document.getElementById('link-syntax').innerText = `/link ${localStorage.getItem('bb_web_uid')}`;
+            document.getElementById('api-base-input').value = localStorage.getItem('bb_api_base');
+
+            if (localStorage.getItem('bb_is_admin') === '1') {
+                document.getElementById('tab-admin').classList.remove('hidden');
+            }
+        }
+
+        function getApiBase() {
+            return localStorage.getItem('bb_api_base').replace(/\/$/, "");
+        }
+
+        function showToast(msg, type = 'error') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `p-3 rounded-lg text-xs font-bold shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 text-white ${type === 'success' ? 'bg-emerald-600' : 'bg-rose-600'}`;
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        function switchScreen(screen) {
+            document.getElementById('screen-home').classList.add('hidden-screen');
+            document.getElementById('screen-lottery-detail').classList.add('hidden-screen');
+            document.getElementById('screen-payment').classList.add('hidden-screen');
+            document.getElementById('screen-winners').classList.add('hidden-screen');
+            document.getElementById('screen-profile').classList.add('hidden-screen');
+            document.getElementById('screen-admin').classList.add('hidden-screen');
+
+            document.getElementById('tab-home').classList.remove('active-tab');
+            document.getElementById('tab-winners').classList.remove('active-tab');
+            document.getElementById('tab-profile').classList.remove('active-tab');
+            document.getElementById('tab-admin').classList.remove('active-tab');
+
+            clearInterval(pollingInterval);
+
+            if (screen === 'home') {
+                document.getElementById('screen-home').classList.remove('hidden-screen');
+                document.getElementById('tab-home').classList.add('active-tab');
+                fetchLotteries();
+            } else if (screen === 'winners') {
+                document.getElementById('screen-winners').classList.remove('hidden-screen');
+                document.getElementById('tab-winners').classList.add('active-tab');
+                fetchWinners();
+            } else if (screen === 'profile') {
+                document.getElementById('screen-profile').classList.remove('hidden-screen');
+                document.getElementById('tab-profile').classList.add('active-tab');
+            } else if (screen === 'admin') {
+                document.getElementById('screen-admin').classList.remove('hidden-screen');
+                document.getElementById('tab-admin').classList.add('active-tab');
+            } else if (screen === 'detail') {
+                document.getElementById('screen-lottery-detail').classList.remove('hidden-screen');
+                startLotteryPolling();
+            } else if (screen === 'payment') {
+                document.getElementById('screen-payment').classList.remove('hidden-screen');
+            }
+        }
+
+        function saveApiBase() {
+            const val = document.getElementById('api-base-input').value.trim();
+            localStorage.setItem('bb_api_base', val);
+            showToast('API platform endpoints refreshed successfully.', 'success');
+        }
+
+        function copyUid() {
+            navigator.clipboard.writeText(localStorage.getItem('bb_web_uid'));
+            showToast('User ID copied to clipboard.', 'success');
+        }
+
+        function copyAdminCmd(type) {
+            let cmd = '';
+            if (type === 'new') {
+                const t = document.getElementById('adm-new-title').value.trim();
+                const d = document.getElementById('adm-new-desc').value.trim();
+                const m = document.getElementById('adm-new-max').value.trim();
+                cmd = `/new_lottery ${t} | ${d} | ${m}`;
+            } else if (type === 'winner') {
+                const i = document.getElementById('adm-win-lid').value.trim();
+                const n = document.getElementById('adm-win-nums').value.trim();
+                const p = document.getElementById('adm-win-prize').value.trim();
+                cmd = `/post_winner ${i} | ${n} | ${p}`;
+            }
+            navigator.clipboard.writeText(cmd);
+            showToast('Telegram baseline macro copied.', 'success');
+        }
+
+        async function fetchLotteries() {
+            try {
+                const res = await fetch(`${getApiBase()}/api/lotteries`, {
+                    headers: { 'X-Web-User': localStorage.getItem('bb_web_uid') }
+                });
+                if (!res.ok) throw new Error('Network indexing synchronization error matrices response missing.');
+                const list = await res.json();
+                const container = document.getElementById('lottery-list');
+                container.innerHTML = '';
+                
+                if (list.length === 0) {
+                    container.innerHTML = '<p class="text-sm text-gray-400 italic">Dorgommiin dabalataa hin jiru.</p>';
+                    return;
+                }
+
+                list.forEach(l => {
+                    const card = document.createElement('div');
+                    card.className = "bg-gray-800 p-4 rounded-xl border border-gray-700 shadow-md flex justify-between items-center hover:border-emerald-500 transition-all cursor-pointer";
+                    card.onclick = () => {
+                        currentLotteryId = l.id;
+                        switchScreen('detail');
+                    };
+                    card.innerHTML = `
+                        <div>
+                            <h3 class="font-bold text-gray-100">${l.title}</h3>
+                            <p class="text-xs text-gray-400 mt-1">${l.description}</p>
+                            <span class="inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded mt-2 ${l.status === 'active' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-gray-700 text-gray-400'}">${l.status}</span>
+                        </div>
+                        <span class="text-emerald-400 text-xl font-bold">→</span>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                showToast('Failed to load lotteries: ' + err.message);
+            }
+        }
+
+        async function fetchLotteryDetail() {
+            if (!currentLotteryId) return;
+            try {
+                const res = await fetch(`${getApiBase()}/api/lottery/${currentLotteryId}`, {
+                    headers: { 'X-Web-User': localStorage.getItem('bb_web_uid') }
+                });
+                if (!res.ok) throw new Error('Data target fetch index mismatch fault.');
+                const l = await res.json();
+                
+                document.getElementById('lottery-meta').innerHTML = `
+                    <h2 class="text-xl font-black text-emerald-400">${l.title}</h2>
+                    <p class="text-sm text-gray-300 mt-1 font-medium">${l.description}</p>
+                    <div class="mt-3 text-xs text-gray-400 flex gap-4">
+                        <span>Max Lakkis: <b>${l.max_number}</b></span>
+                        <span>ID: <code class="bg-gray-900 px-1 rounded">${l.id}</code></span>
+                    </div>
+                `;
+
+                const grid = document.getElementById('numbers-grid');
+                grid.innerHTML = '';
+                
+                for (let i = 1; i <= l.max_number; i++) {
+                    const numStr = i.toString();
+                    const nData = l.numbers[numStr] || { status: 'available' };
+                    const btn = document.createElement('button');
+                    
+                    let bgClass = "bg-emerald-600/10 border-emerald-500/40 text-emerald-400 hover:bg-emerald-600/30 cursor-pointer";
+                    let label = "Qabadhu";
+                    let disabled = false;
+
+                    if (nData.status === 'pending') {
+                        bgClass = "bg-amber-500/10 border-amber-500/30 text-amber-400 opacity-80";
+                        label = "Gaafachaa jira";
+                        disabled = true;
+                    } else if (nData.status === 'taken') {
+                        bgClass = "bg-rose-500/10 border-rose-500/20 text-rose-500 opacity-60";
+                        label = "Qabameera";
+                        disabled = true;
+                    }
+
+                    btn.className = `border rounded-lg p-2 flex flex-col items-center justify-center transition-all ${bgClass} focus:outline-none min-w-0`;
+                    btn.disabled = disabled;
+                    if (!disabled) {
+                        btn.onclick = () => claimNumber(numStr);
+                    }
+
+                    btn.innerHTML = `
+                        <span class="text-base font-black tracking-tight">${i}</span>
+                        <span class="text-[8px] font-medium uppercase mt-0.5 tracking-tighter truncate w-full text-center">${label}</span>
+                    `;
+                    grid.appendChild(btn);
+                }
+            } catch (err) {
+                showToast('Error loading ticket layout matrix: ' + err.message);
+            }
+        }
+
+        function startLotteryPolling() {
+            fetchLotteryDetail();
+            pollingInterval = setInterval(fetchLotteryDetail, 5000);
+        }
+
+        async function claimNumber(num) {
+            try {
+                const res = await fetch(`${getApiBase()}/api/claim`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-Web-User': localStorage.getItem('bb_web_uid')
+                    },
+                    body: JSON.stringify({
+                        lottery_id: currentLotteryId,
+                        number: num,
+                        web_user_id: localStorage.getItem('bb_web_uid')
+                    })
+                });
+
+                if (res.status === 409) {
+                    showToast('Lakkis kun eegaa qabameera! Maaloo kan biraa filadhu.');
+                    fetchLotteryDetail();
+                    return;
+                }
+                if (!res.ok) throw new Error('Reservation transaction token denied.');
+
+                selectedNumber = num;
+                document.getElementById('pay-meta-lid').innerText = currentLotteryId;
+                document.getElementById('pay-meta-num').innerText = num;
+                document.getElementById('payment-form').reset();
+                switchScreen('payment');
+
+            } catch (err) {
+                showToast('Claim failed: ' + err.message);
+            }
+        }
+
+        async function handlePaymentSubmit(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('pay-screenshot');
+            if (fileInput.files.length === 0) return;
+
+            const btn = document.getElementById('btn-submit-pay');
+            btn.disabled = true;
+            btn.innerText = "Ergamaa jira...";
+
+            try {
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+
+                const uploadRes = await fetch(`${getApiBase()}/api/upload`, {
+                    method: 'POST',
+                    headers: { 'X-Web-User': localStorage.getItem('bb_web_uid') },
+                    body: formData
+                });
+                if (!uploadRes.ok) throw new Error('Screenshot gateway upload mapping pipeline failure.');
+                const uploadData = await uploadRes.json();
+
+                const payRes = await fetch(`${getApiBase()}/api/payment`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-Web-User': localStorage.getItem('bb_web_uid')
+                    },
+                    body: JSON.stringify({
+                        lottery_id: currentLotteryId,
+                        number_id: selectedNumber,
+                        web_user_id: localStorage.getItem('bb_web_uid'),
+                        telegram_file_id: uploadData.file_id
+                    })
+                });
+                if (!payRes.ok) throw new Error('Payment instantiation handshake transaction failure.');
+
+                alert("Screenshot keessan ergameera. Admin itti falmii keessan eeggata.");
+                switchScreen('home');
+            } catch (err) {
+                showToast('Transaction routing failed: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Mirkaneessi Eergi";
+            }
+        }
+
+        async function fetchWinners() {
+            try {
+                const res = await fetch(`${getApiBase()}/api/winners`, {
+                    headers: { 'X-Web-User': localStorage.getItem('bb_web_uid') }
+                });
+                if (!res.ok) throw new Error('Data sync stream parsing fault.');
+                const winners = await res.json();
+                const container = document.getElementById('winners-list');
+                container.innerHTML = '';
+
+                if (winners.length === 0) {
+                    container.innerHTML = '<p class="text-sm text-gray-400 italic">Gara fuulduraatti kan farnu ta\'a.</p>';
+                    return;
+                }
+
+                winners.forEach(w => {
+                    const card = document.createElement('div');
+                    card.className = "bg-gray-800 p-4 rounded-xl border border-gray-700 shadow-md space-y-3";
+                    
+                    let embedHtml = '';
+                    const mediaStr = w.prize_description.trim();
+                    
+                    if (mediaStr.includes('youtube.com/') || mediaStr.includes('youtu.be/')) {
+                        let vidId = '';
+                        if (mediaStr.includes('youtu.be/')) {
+                            vidId = mediaStr.split('youtu.be/')[1].split(/[?#]/)[0];
+                        } else {
+                            vidId = mediaStr.split('v=')[1]?.split('&')[0];
+                        }
+                        if (vidId) {
+                            embedHtml = `<div class="relative w-full aspect-video rounded-lg overflow-hidden border border-gray-700">
+                                <iframe class="absolute top-0 left-0 w-full h-full" src="https://www.youtube.com/embed/${vidId}" frameborder="0" allowfullscreen></iframe>
+                            </div>`;
+                        }
+                    } else if (mediaStr.endsWith('.mp4') || mediaStr.endsWith('.webm') || mediaStr.endsWith('.mov')) {
+                        embedHtml = `<video controls src="${mediaStr}" class="w-full rounded-lg border border-gray-700 aspect-video bg-black"></video>`;
+                    } else if (mediaStr.startsWith('http://') || mediaStr.startsWith('https://')) {
+                        embedHtml = `<a href="${mediaStr}" target="_blank" class="inline-flex items-center text-xs text-emerald-400 font-bold bg-emerald-500/10 px-3 py-1.5 rounded border border-emerald-500/20">Watch video →</a>`;
+                    } else {
+                        embedHtml = `<p class="text-sm text-amber-400 font-bold">${mediaStr}</p>`;
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start border-b border-gray-700/60 pb-2">
+                            <div>
+                                <h4 class="font-bold text-gray-200">${w.lottery_title}</h4>
+                                <p class="text-[10px] text-gray-500 mt-0.5">Lotto ID: ${w.lottery_id}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs font-bold text-emerald-400 block">Mo'ataa</span>
+                                <span class="text-xs text-gray-400 font-mono">Lakk: ${w.winning_numbers.join(', ')}</span>
+                            </div>
+                        </div>
+                        ${embedHtml}
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (err) {
+                showToast('Failed to load winner profiles: ' + err.message);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initIdentity();
+            switchScreen('home');
+        });
+    </script>
+</body>
+</html>
